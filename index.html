@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DocChat</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet" />
+    <style>
+        /* ── Reset & Variables ── */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #0d0e11;
+            --surface: #13151a;
+            --surface2: #1a1d24;
+            --border: #252830;
+            --accent: #e8ff47;
+            --accent-dim: #b8cc2f;
+            --text: #e2e4eb;
+            --text-muted: #6b7080;
+            --user-bg: #1e2230;
+            --ai-bg: #13151a;
+            --error: #ff5f5f;
+            --radius: 12px;
+            --font-ui: 'Syne', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        html,
+        body {
+            height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font-ui);
+            font-size: 15px;
+            line-height: 1.6;
+            overflow: hidden;
+        }
+
+        /* ── Layout ── */
+        .app {
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            grid-template-rows: 100vh;
+            height: 100vh;
+        }
+
+        /* ── Sidebar ── */
+        .sidebar {
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 24px 20px;
+            gap: 28px;
+            overflow-y: auto;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: var(--accent);
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+        }
+
+        .logo-icon svg {
+            width: 20px;
+            height: 20px;
+        }
+
+        .logo-text {
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: var(--text);
+        }
+
+        .logo-text span {
+            color: var(--accent);
+        }
+
+        .section-label {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+        }
+
+        .status-card {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 14px 16px;
+        }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            padding: 4px 0;
+        }
+
+        .status-key {
+            color: var(--text-muted);
+        }
+
+        .status-val {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--accent);
+            font-weight: 500;
+        }
+
+        .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--text-muted);
+            display: inline-block;
+            margin-right: 6px;
+        }
+
+        .dot.online {
+            background: var(--accent);
+            box-shadow: 0 0 6px var(--accent);
+        }
+
+        .sources-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .source-chip {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 7px 10px;
+            font-size: 12px;
+            font-family: var(--font-mono);
+            color: var(--text-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .reindex-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text-muted);
+            font-family: var(--font-ui);
+            font-size: 13px;
+            font-weight: 600;
+            padding: 10px 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+        }
+
+        .reindex-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .reindex-btn.spinning svg {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .folder-input-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .folder-input-wrap label {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .folder-input {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-family: var(--font-mono);
+            font-size: 11px;
+            padding: 8px 10px;
+            outline: none;
+            width: 100%;
+            transition: border-color 0.2s;
+        }
+
+        .folder-input:focus {
+            border-color: var(--accent);
+        }
+
+        /* ── Main chat area ── */
+        .main {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .topbar {
+            border-bottom: 1px solid var(--border);
+            padding: 16px 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+            background: var(--surface);
+        }
+
+        .topbar-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+        }
+
+        .clear-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-muted);
+            font-family: var(--font-ui);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .clear-btn:hover {
+            border-color: var(--error);
+            color: var(--error);
+        }
+
+        /* ── Messages ── */
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 28px 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            scroll-behavior: smooth;
+        }
+
+        .messages::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .messages::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 2px;
+        }
+
+        .message {
+            display: flex;
+            gap: 14px;
+            animation: fadeUp 0.3s ease both;
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            flex-direction: row-reverse;
+        }
+
+        .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            flex-shrink: 0;
+            display: grid;
+            place-items: center;
+            font-size: 14px;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+
+        .avatar.ai-avatar {
+            background: var(--accent);
+            color: var(--bg);
+        }
+
+        .avatar.user-avatar {
+            background: var(--user-bg);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+        }
+
+        .bubble {
+            max-width: 72%;
+            padding: 14px 18px;
+            border-radius: var(--radius);
+            font-size: 14.5px;
+            line-height: 1.75;
+            position: relative;
+        }
+
+        .bubble.ai-bubble {
+            background: var(--ai-bg);
+            border: 1px solid var(--border);
+            border-top-left-radius: 4px;
+        }
+
+        .bubble.user-bubble {
+            background: var(--user-bg);
+            border: 1px solid var(--border);
+            border-top-right-radius: 4px;
+            color: var(--text);
+        }
+
+        .bubble-sources {
+            margin-top: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .bubble-source-tag {
+            font-size: 10px;
+            font-family: var(--font-mono);
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 2px 7px;
+            color: var(--text-muted);
+        }
+
+        .bubble-source-tag::before {
+            content: "📄 ";
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 2px;
+            height: 1em;
+            background: var(--accent);
+            margin-left: 2px;
+            vertical-align: text-bottom;
+            animation: blink 1s step-end infinite;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: 0
+            }
+        }
+
+        /* ── Empty state ── */
+        .empty-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            color: var(--text-muted);
+            padding: 40px;
+            text-align: center;
+        }
+
+        .empty-icon {
+            width: 64px;
+            height: 64px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            display: grid;
+            place-items: center;
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .empty-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .empty-sub {
+            font-size: 13px;
+            max-width: 300px;
+        }
+
+        /* ── Suggestions ── */
+        .suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 16px;
+        }
+
+        .suggestion-btn {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            color: var(--text-muted);
+            font-family: var(--font-ui);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 7px 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .suggestion-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: rgba(232, 255, 71, 0.05);
+        }
+
+        /* ── Input ── */
+        .input-area {
+            border-top: 1px solid var(--border);
+            padding: 20px 28px;
+            background: var(--surface);
+            flex-shrink: 0;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .input-box {
+            flex: 1;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text);
+            font-family: var(--font-ui);
+            font-size: 14px;
+            line-height: 1.6;
+            padding: 12px 16px;
+            resize: none;
+            outline: none;
+            min-height: 48px;
+            max-height: 160px;
+            transition: border-color 0.2s;
+        }
+
+        .input-box:focus {
+            border-color: var(--accent);
+        }
+
+        .input-box::placeholder {
+            color: var(--text-muted);
+        }
+
+        .send-btn {
+            width: 48px;
+            height: 48px;
+            background: var(--accent);
+            border: none;
+            border-radius: var(--radius);
+            cursor: pointer;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            transition: background 0.2s, transform 0.15s;
+        }
+
+        .send-btn:hover {
+            background: var(--accent-dim);
+        }
+
+        .send-btn:active {
+            transform: scale(0.93);
+        }
+
+        .send-btn:disabled {
+            background: var(--border);
+            cursor: not-allowed;
+        }
+
+        .send-btn svg {
+            width: 20px;
+            height: 20px;
+            color: var(--bg);
+        }
+
+        .input-hint {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* ── Toast ── */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 18px;
+            font-size: 13px;
+            color: var(--text);
+            transform: translateY(80px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 999;
+            max-width: 320px;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .toast.error {
+            border-color: var(--error);
+            color: var(--error);
+        }
+
+        .toast.success {
+            border-color: var(--accent);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app">
+        <!-- ── Sidebar ── -->
+        <aside class="sidebar">
+            <div class="logo">
+                <div class="logo-icon">
+                    <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M4 3h8l4 4v10H4V3z" fill="#0d0e11" />
+                        <path d="M12 3v4h4" stroke="#0d0e11" stroke-width="1.5" />
+                        <path d="M7 10h6M7 13h4" stroke="#0d0e11" stroke-width="1.5" stroke-linecap="round" />
+                    </svg>
+                </div>
+                <div class="logo-text">Doc<span>Chat</span></div>
+            </div>
+
+            <!-- Status -->
+            <div>
+                <div class="section-label">Backend Status</div>
+                <div class="status-card">
+                    <div class="status-row">
+                        <span class="status-key"><span class="dot" id="dot"></span>API</span>
+                        <span class="status-val" id="api-status">checking…</span>
+                    </div>
+                    <div class="status-row">
+                        <span class="status-key">Chunks</span>
+                        <span class="status-val" id="chunk-count">—</span>
+                    </div>
+                    <div class="status-row">
+                        <span class="status-key">Model</span>
+                        <span class="status-val">qwen3</span>
+                    </div>
+                    <div class="status-row">
+                        <span class="status-key">Embedding</span>
+                        <span class="status-val">qwen3-emb</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Docs folder -->
+            <div>
+                <div class="section-label">Documents Folder</div>
+                <div class="folder-input-wrap">
+                    <label>Local path</label>
+                    <input id="folder-path" class="folder-input" type="text" placeholder="./documents"
+                        value="./documents" />
+                </div>
+                <div style="height:10px"></div>
+                <button class="reindex-btn" id="reindex-btn" onclick="reindex()">
+                    <svg id="reindex-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.5">
+                        <path d="M21 12a9 9 0 11-3-6.7L21 8V3h-5l2.6 2.6" />
+                    </svg>
+                    Re-index Documents
+                </button>
+            </div>
+
+            <!-- Loaded sources -->
+            <div style="flex:1; overflow:hidden; display:flex; flex-direction:column;">
+                <div class="section-label">Loaded Sources</div>
+                <div class="sources-list" id="sources-list" style="overflow-y:auto; flex:1;">
+                    <div style="color:var(--text-muted); font-size:12px;">No documents loaded</div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ── Main ── -->
+        <div class="main">
+            <div class="topbar">
+                <div class="topbar-title">Chat with your documents</div>
+                <button class="clear-btn" onclick="clearChat()">Clear chat</button>
+            </div>
+
+            <div class="messages" id="messages">
+                <!-- Empty state shown initially -->
+                <div class="empty-state" id="empty-state">
+                    <div class="empty-icon">💬</div>
+                    <div class="empty-title">Ask anything about your docs</div>
+                    <div class="empty-sub">Add .txt or .pdf files to your documents folder, then ask a question.</div>
+                    <div class="suggestions" id="suggestions">
+                        <button class="suggestion-btn" onclick="useSuggestion(this)">Summarize the documents</button>
+                        <button class="suggestion-btn" onclick="useSuggestion(this)">What are the key topics?</button>
+                        <button class="suggestion-btn" onclick="useSuggestion(this)">What is the main
+                            conclusion?</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <div class="input-row">
+                    <textarea id="input" class="input-box" placeholder="Ask a question about your documents…" rows="1"
+                        onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+                    <button class="send-btn" id="send-btn" onclick="sendMessage()" title="Send (Enter)">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                        </svg>
+                    </button>
+                </div>
+                <div class="input-hint">
+                    <span>Enter to send · Shift+Enter for new line</span>
+                    <span id="char-count" style="opacity:0">0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const API = "http://localhost:8000";
+        let history = [];
+        let isStreaming = false;
+
+        // ── Init ──────────────────────────────────────────────────────────────────────
+        async function checkStatus() {
+            try {
+                const r = await fetch(`${API}/status`);
+                if (!r.ok) throw new Error();
+                const d = await r.json();
+                document.getElementById("dot").className = "dot online";
+                document.getElementById("api-status").textContent = "online";
+                document.getElementById("chunk-count").textContent = d.chunks;
+                renderSources(d.sources);
+            } catch {
+                document.getElementById("dot").className = "dot";
+                document.getElementById("api-status").textContent = "offline";
+                document.getElementById("chunk-count").textContent = "—";
+            }
+        }
+
+        function renderSources(sources) {
+            const el = document.getElementById("sources-list");
+            if (!sources.length) {
+                el.innerHTML = '<div style="color:var(--text-muted);font-size:12px;">No documents loaded</div>';
+                return;
+            }
+            el.innerHTML = sources.map(s =>
+                `<div class="source-chip" title="${s}">${s}</div>`
+            ).join("");
+        }
+
+        // ── Reindex ───────────────────────────────────────────────────────────────────
+        async function reindex() {
+            const btn = document.getElementById("reindex-btn");
+            const icon = document.getElementById("reindex-icon");
+            const folder = document.getElementById("folder-path").value.trim() || "./documents";
+
+            btn.disabled = true;
+            btn.classList.add("spinning");
+            try {
+                const r = await fetch(`${API}/reindex`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ folder }),
+                });
+                const d = await r.json();
+                showToast(`✓ Re-indexed: ${d.chunks_loaded} chunks loaded`, "success");
+                await checkStatus();
+            } catch {
+                showToast("Failed to reach backend. Is the server running?", "error");
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove("spinning");
+            }
+        }
+
+        // ── Chat ──────────────────────────────────────────────────────────────────────
+        function handleKey(e) {
+            if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function autoResize(el) {
+            el.style.height = "auto";
+            el.style.height = Math.min(el.scrollHeight, 160) + "px";
+            const cc = document.getElementById("char-count");
+            cc.textContent = el.value.length;
+            cc.style.opacity = el.value.length > 0 ? "1" : "0";
+        }
+
+        function useSuggestion(btn) {
+            const input = document.getElementById("input");
+            input.value = btn.textContent;
+            autoResize(input);
+            input.focus();
+        }
+
+        function clearChat() {
+            history = [];
+            const msgs = document.getElementById("messages");
+            msgs.innerHTML = `
+    <div class="empty-state" id="empty-state">
+      <div class="empty-icon">💬</div>
+      <div class="empty-title">Ask anything about your docs</div>
+      <div class="empty-sub">Add .txt or .pdf files to your documents folder, then ask a question.</div>
+      <div class="suggestions" id="suggestions">
+        <button class="suggestion-btn" onclick="useSuggestion(this)">Summarize the documents</button>
+        <button class="suggestion-btn" onclick="useSuggestion(this)">What are the key topics?</button>
+        <button class="suggestion-btn" onclick="useSuggestion(this)">What is the main conclusion?</button>
+      </div>
+    </div>`;
+        }
+
+        function addMessage(role, text, sources = []) {
+            // Remove empty state
+            const empty = document.getElementById("empty-state");
+            if (empty) empty.remove();
+
+            const msgs = document.getElementById("messages");
+            const id = "msg-" + Date.now();
+
+            const isUser = role === "user";
+            const avatarClass = isUser ? "user-avatar" : "ai-avatar";
+            const avatarText = isUser ? "U" : "AI";
+            const bubbleClass = isUser ? "user-bubble" : "ai-bubble";
+
+            const sourceTags = sources.length
+                ? `<div class="bubble-sources">${sources.map(s => `<span class="bubble-source-tag">${s}</span>`).join("")}</div>`
+                : "";
+
+            const html = `
+    <div class="message ${isUser ? "user" : "ai"}" id="${id}">
+      <div class="avatar ${avatarClass}">${avatarText}</div>
+      <div class="bubble ${bubbleClass}">
+        <div class="bubble-content" id="${id}-content">${escapeHtml(text)}${isUser ? "" : '<span class="cursor" id="' + id + '-cursor"></span>'}</div>
+        ${sourceTags}
+      </div>
+    </div>`;
+
+            msgs.insertAdjacentHTML("beforeend", html);
+            msgs.scrollTop = msgs.scrollHeight;
+            return id;
+        }
+
+        function appendToken(msgId, token) {
+            const el = document.getElementById(msgId + "-content");
+            if (!el) return;
+            const cursor = document.getElementById(msgId + "-cursor");
+            if (cursor) cursor.remove();
+            el.textContent += token;
+            el.insertAdjacentHTML("beforeend", '<span class="cursor" id="' + msgId + '-cursor"></span>');
+            document.getElementById("messages").scrollTop = 99999;
+        }
+
+        function finalizeMessage(msgId, sources) {
+            const cursor = document.getElementById(msgId + "-cursor");
+            if (cursor) cursor.remove();
+
+            if (sources.length) {
+                const bubble = document.querySelector(`#${msgId} .bubble`);
+                const existing = bubble.querySelector(".bubble-sources");
+                if (!existing) {
+                    bubble.insertAdjacentHTML("beforeend",
+                        `<div class="bubble-sources">${sources.map(s => `<span class="bubble-source-tag">${s}</span>`).join("")}</div>`
+                    );
+                }
+            }
+        }
+
+        async function sendMessage() {
+            if (isStreaming) return;
+            const input = document.getElementById("input");
+            const question = input.value.trim();
+            if (!question) return;
+
+            input.value = "";
+            input.style.height = "auto";
+            document.getElementById("char-count").style.opacity = "0";
+
+            isStreaming = true;
+            document.getElementById("send-btn").disabled = true;
+
+            addMessage("user", question);
+            history.push({ role: "user", content: question });
+
+            const aiMsgId = addMessage("ai", "");
+            let fullResponse = "";
+            let msgSources = [];
+
+            try {
+                const resp = await fetch(`${API}/chat/stream`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ question, history: history.slice(0, -1) }),
+                });
+
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+                const reader = resp.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = "";
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+
+                    buffer += decoder.decode(value, { stream: true });
+                    const lines = buffer.split("\n");
+                    buffer = lines.pop();
+
+                    for (const line of lines) {
+                        if (!line.startsWith("data: ")) continue;
+                        try {
+                            const ev = JSON.parse(line.slice(6));
+                            if (ev.type === "sources") {
+                                msgSources = ev.sources;
+                            } else if (ev.type === "token") {
+                                fullResponse += ev.content;
+                                appendToken(aiMsgId, ev.content);
+                            } else if (ev.type === "done") {
+                                finalizeMessage(aiMsgId, msgSources);
+                            } else if (ev.type === "error") {
+                                throw new Error(ev.message);
+                            }
+                        } catch { }
+                    }
+                }
+
+                history.push({ role: "assistant", content: fullResponse });
+            } catch (e) {
+                const el = document.getElementById(aiMsgId + "-content");
+                if (el) {
+                    el.textContent = "⚠ Error: " + e.message;
+                    el.style.color = "var(--error)";
+                }
+                const cursor = document.getElementById(aiMsgId + "-cursor");
+                if (cursor) cursor.remove();
+                showToast("Error: " + e.message, "error");
+            } finally {
+                isStreaming = false;
+                document.getElementById("send-btn").disabled = false;
+                input.focus();
+            }
+        }
+
+        // ── Utils ─────────────────────────────────────────────────────────────────────
+        function escapeHtml(t) {
+            return t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        function showToast(msg, type = "") {
+            const t = document.getElementById("toast");
+            t.textContent = msg;
+            t.className = "toast show " + type;
+            setTimeout(() => { t.className = "toast " + type; }, 3500);
+        }
+
+        // ── Boot ──────────────────────────────────────────────────────────────────────
+        checkStatus();
+        setInterval(checkStatus, 10000);
+        document.getElementById("input").focus();
+    </script>
+</body>
+
+</html>
